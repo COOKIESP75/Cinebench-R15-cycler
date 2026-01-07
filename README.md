@@ -1,2 +1,2 @@
 # Cinebench-R15-cycler
-This code is a modification of the open-source Cinebench R15 loop script, updated using Gemini 3 Pro. In addition to the source code, the Python-compiled EXE includes echarts.min.js, a library used for rendering charts. 
+这些代码是我修改了开源的cinebench r15循环的代码 用gemini3pro修改了。除了源代码以外在使用Python合成exe附带了 echarts.min.js 这个渲染图表的库使用办法：请你把这个exe或者py文件 放到Cinebench R15的目录里，代码会自动识别CINEBENCH Windows 64 Bit.exe，然后开始循环。
