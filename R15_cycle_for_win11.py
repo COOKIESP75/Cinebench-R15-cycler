@@ -1,4 +1,4 @@
-﻿import os
+import os
 import time
 import subprocess
 import ctypes
@@ -8,7 +8,7 @@ import webbrowser
 import datetime
 
 # ================= 配置区域 =================
-POSSIBLE_EXE_NAMES = [
+POSSIBLE_EXE_NAMES =[
     "CINEBENCH Windows 64 Bit.exe",
     "CINEBENCH Windows 64 Bit.exe.exe",
     "CINEBENCH Windows 64 Bit",
@@ -17,8 +17,14 @@ POSSIBLE_EXE_NAMES = [
 
 LOG_FILENAME = "pyR15_Log.txt"
 HTML_FILENAME = "R15_Report.html"
-TEMP_FILENAME = "temp_run.txt"
 ECHARTS_FILENAME = "echarts.min.js" 
+
+# 修改：测试间隔冷却时间（秒），现已按照要求改为 0.5 秒极速模式
+COOLDOWN_SECONDS = 0.5 
+
+# Windows 进程优先级常量
+HIGH_PRIORITY_CLASS = 0x00000080
+ABOVE_NORMAL_PRIORITY_CLASS = 0x00008000
 # ===========================================
 
 def get_script_dir():
@@ -40,21 +46,18 @@ def is_admin():
 
 def extract_score(text):
     if not text: return 0.0
-    # 尝试匹配标准输出中的分数
     pattern = r"Rendering.*?\:\s*([\d\.]+)\s*(?:pts|cb)"
     matches = re.findall(pattern, text, re.IGNORECASE | re.DOTALL)
     if matches:
         try: return float(matches[-1])
         except: pass
-    
-    # 备用匹配方案
     matches = re.findall(r"CB\s+(\d+)", text, re.IGNORECASE)
     if matches: return float(matches[-1])
     return 0.0
 
 def generate_tno_report(scores, file_path):
-    x_data = [f"第{i+1}轮" for i in range(len(scores))]
-    valid_scores = [s for s in scores if s > 0]
+    x_data =[f"第{i+1}轮" for i in range(len(scores))]
+    valid_scores =[s for s in scores if s > 0]
     
     if valid_scores:
         max_s = max(valid_scores)
@@ -151,7 +154,7 @@ def generate_tno_report(scores, file_path):
                     return;
                 }}
                 var chartDom = document.getElementById('chart'); var myChart = echarts.init(chartDom);
-                var option = {{ backgroundColor: 'rgba(0,0,0,0)', grid: {{ top: '15%', left: '3%', right: '4%', bottom: '3%', containLabel: true }}, tooltip: {{ trigger: 'axis', backgroundColor: 'rgba(0, 20, 30, 0.9)', borderColor: '#00ffea', textStyle: {{ color: '#00ffea', fontFamily: 'Microsoft YaHei', fontSize: 14 }}, formatter: function(params) {{ return params[0].name + '<br/>分数: ' + params[0].value + ' pts'; }} }}, xAxis: {{ type: 'category', boundaryGap: false, data: {x_data}, axisLine: {{ lineStyle: {{ color: '#005f57' }} }}, axisLabel: {{ color: '#888', fontFamily: 'Microsoft YaHei', fontSize: 12 }} }}, yAxis: {{ type: 'value', scale: true, splitLine: {{ lineStyle: {{ color: '#1a2b29', type: 'dashed' }} }}, axisLabel: {{ color: '#888', fontFamily: 'Consolas', fontSize: 16 }} }}, series: [{{ name: 'Score', type: 'line', data: {scores}, symbol: 'rect', symbolSize: 8, lineStyle: {{ width: 2, color: '#00ffea', type: 'solid' }}, itemStyle: {{ color: '#00ffea', borderColor: '#fff' }}, areaStyle: {{ color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [ {{ offset: 0, color: 'rgba(0, 255, 234, 0.3)' }}, {{ offset: 1, color: 'rgba(0, 255, 234, 0.0)' }} ]) }} }}] }};
+                var option = {{ backgroundColor: 'rgba(0,0,0,0)', grid: {{ top: '15%', left: '3%', right: '4%', bottom: '3%', containLabel: true }}, tooltip: {{ trigger: 'axis', backgroundColor: 'rgba(0, 20, 30, 0.9)', borderColor: '#00ffea', textStyle: {{ color: '#00ffea', fontFamily: 'Microsoft YaHei', fontSize: 14 }}, formatter: function(params) {{ return params[0].name + '<br/>分数: ' + params[0].value + ' pts'; }} }}, xAxis: {{ type: 'category', boundaryGap: false, data: {x_data}, axisLine: {{ lineStyle: {{ color: '#005f57' }} }}, axisLabel: {{ color: '#888', fontFamily: 'Microsoft YaHei', fontSize: 12 }} }}, yAxis: {{ type: 'value', scale: true, splitLine: {{ lineStyle: {{ color: '#1a2b29', type: 'dashed' }} }}, axisLabel: {{ color: '#888', fontFamily: 'Consolas', fontSize: 16 }} }}, series:[{{ name: 'Score', type: 'line', data: {scores}, symbol: 'rect', symbolSize: 8, lineStyle: {{ width: 2, color: '#00ffea', type: 'solid' }}, itemStyle: {{ color: '#00ffea', borderColor: '#fff' }}, areaStyle: {{ color: new echarts.graphic.LinearGradient(0, 0, 0, 1,[ {{ offset: 0, color: 'rgba(0, 255, 234, 0.3)' }}, {{ offset: 1, color: 'rgba(0, 255, 234, 0.0)' }} ]) }} }}] }};
                 myChart.setOption(option); window.onresize = myChart.resize;
             }}, 200);
         </script>
@@ -163,6 +166,7 @@ def generate_tno_report(scores, file_path):
         return True
     except: return False
 
+
 if __name__ == "__main__":
     CURRENT_DIR = get_script_dir()
     os.chdir(CURRENT_DIR)
@@ -170,7 +174,6 @@ if __name__ == "__main__":
     # 路径构造
     LOG_PATH = os.path.join(CURRENT_DIR, LOG_FILENAME)
     HTML_PATH = os.path.join(CURRENT_DIR, HTML_FILENAME)
-    TEMP_PATH = os.path.join(CURRENT_DIR, TEMP_FILENAME)
 
     if not is_admin():
         script_path = os.path.abspath(__file__)
@@ -180,8 +183,9 @@ if __name__ == "__main__":
     os.chdir(CURRENT_DIR)
 
     print("\n" + "="*50)
-    print("      CINEBENCH R15 自动化测试 // TNO 风格版")
-    print("      [性能优化模式] 极速启动已就绪")
+    print("      CINEBENCH R15 自动化测试 // TNO 极速模式")
+    print("      [性能模式] 原生高优先级 API 已应用")
+    print("      [稳定机制] 强效进程回收已激活")
     print(f"      当前工作目录: {CURRENT_DIR}")
     
     if os.path.exists(resource_path(ECHARTS_FILENAME)):
@@ -209,48 +213,60 @@ if __name__ == "__main__":
     except:
         sys.exit()
 
-    scores = []
+    scores =[]
     with open(LOG_PATH, 'w', encoding='utf-8') as f:
         f.write(f"测试开始: {datetime.datetime.now()}\n程序版本: {FOUND_EXE}\n{'-'*30}\n")
 
     for i in range(times):
         print(f"\n[系统] 启动测试 {i+1} / {times} ...")
         
-        # 清理旧的临时文件，防止数据污染
-        if os.path.exists(TEMP_PATH):
-            try: os.remove(TEMP_PATH)
-            except: pass
-
-        # 使用 subprocess.run 直接调用，不通过 CMD，并直接重定向输出流到文件
-        # 这是减少延迟的关键步骤
+        captured_score = 0.0
+        
         try:
-            with open(TEMP_PATH, "w") as outfile:
-                # -cb_cpux 是 R15 的 CPU 测试参数
-                # check=True 没加，防止 R15 异常退出码导致脚本崩溃
-                subprocess.run([EXE_FULL_PATH, "-cb_cpux"], stdout=outfile, stderr=subprocess.STDOUT)
+            # 使用 creationflags 原生 API 设置高优先级。替代原先会抢占资源的 WMIC 方式
+            proc = subprocess.Popen([EXE_FULL_PATH, "-cb_cpux"], 
+                stdout=subprocess.PIPE, 
+                stderr=subprocess.STDOUT, 
+                text=True, 
+                errors="ignore",
+                bufsize=1, # 开启行缓冲，保证输出更即时
+                creationflags=HIGH_PRIORITY_CLASS
+            )
+            
+            # 实时、逐行读取 CINEBENCH 的后台输出流
+            for line in iter(proc.stdout.readline, ''):
+                if not line and proc.poll() is not None:
+                    break
+                
+                if line.strip():
+                    score = extract_score(line)
+                    if score > 0:
+                        captured_score = score
+                        break # 获取到分数立刻跳出循环
+
+            # 完善的进程资源回收机制
+            proc.stdout.close()
+            try:
+                proc.terminate() # 先尝试常规结束
+                proc.wait(timeout=2) # 必须等待系统回收句柄
+            except subprocess.TimeoutExpired:
+                pass 
+            
+            # 使用 taskkill 连带子进程一起强杀，确保彻底没有残留
+            exe_basename = os.path.basename(FOUND_EXE)
+            subprocess.run(f'taskkill /F /IM "{exe_basename}" /T', shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
         except Exception as e:
-            print(f"[异常] 无法启动进程: {e}")
+            print(f"[异常] 无法运行: {e}")
             break
 
-        # 读取分数
-        captured_score = 0.0
-        if os.path.exists(TEMP_PATH):
-            content = ""
-            try:
-                # 优先 UTF-8，兼容 R15 可能的输出编码
-                with open(TEMP_PATH, "r", encoding="utf-8", errors="ignore") as f: content = f.read()
-            except:
-                try:
-                    with open(TEMP_PATH, "r", encoding="gbk", errors="ignore") as f: content = f.read()
-                except: pass
-            captured_score = extract_score(content)
-        
+        # === 记录与容错 ===
         if captured_score > 0:
             print(f"  > [自动获取] {captured_score} pts")
             scores.append(captured_score)
             with open(LOG_PATH, "a", encoding="utf-8") as log: log.write(f"第 {i+1} 轮: {captured_score}\n")
         else:
-            print(f"  > [警告] 自动获取失败。")
+            print(f"  >[警告] 自动获取失败。")
             while True:
                 u_in = input(f"  > [?] 请输入屏幕上的分数: ")
                 try:
@@ -260,13 +276,10 @@ if __name__ == "__main__":
                     break
                 except: pass
         
-        # === 优化后的休眠 ===
-        # 0.5秒足够让操作系统释放文件句柄，相比之前的2秒大幅缩短
-        time.sleep(0.5) 
-
-    if os.path.exists(TEMP_PATH):
-        try: os.remove(TEMP_PATH)
-        except: pass
+        # 极速进入下一轮
+        if i < times - 1:
+            print(f"  >[就绪] 极速连接中，休眠 {COOLDOWN_SECONDS} 秒...")
+            time.sleep(COOLDOWN_SECONDS)
 
     if generate_tno_report(scores, HTML_PATH):
         print(f"\n[系统] 离线报告已生成，正在打开...")
